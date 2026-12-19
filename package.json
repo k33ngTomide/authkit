@@ -1,1 +1,21 @@
-{"description":"Framework-agnostic auth library: password hashing, JWT access tokens, rotating refresh tokens, OTP, magic links, sessions, RBAC and rate limiting. Zero dependencies (Node crypto).","engines":{"node":">=18"},"exports":{".":{"import":"./src/index.js","types":"./src/index.d.ts"}},"license":"MIT","main":"src/index.js","name":"@tomide/authkit","scripts":{"test":"node --test"},"type":"module","types":"src/index.d.ts","version":"0.1.0"}
+{
+  "description": "Framework-agnostic auth library: password hashing, JWT access tokens, rotating refresh tokens, OTP, magic links, sessions, RBAC and rate limiting. Zero dependencies (Node crypto).",
+  "engines": {
+    "node": ">=18"
+  },
+  "exports": {
+    ".": {
+      "import": "./src/index.js",
+      "types": "./src/index.d.ts"
+    }
+  },
+  "license": "MIT",
+  "main": "src/index.js",
+  "name": "@tomide/authkit",
+  "scripts": {
+    "test": "node --test"
+  },
+  "type": "module",
+  "types": "src/index.d.ts",
+  "version": "0.1.1"
+}
