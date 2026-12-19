@@ -1,0 +1,33 @@
+export class AuthError extends Error { code: string; constructor(code: string, msg?: string); }
+export function hashPassword(password: string, opts?: { N?: number; r?: number; p?: number; keylen?: number }): Promise<string>;
+export function verifyPassword(password: string, stored: string): Promise<boolean>;
+export function validatePassword(password: string): { ok: boolean; errors: string[] };
+export function normalizeEmail(email: string): string;
+export function isValidEmail(email: string): boolean;
+export function signAccessToken(payload: Record<string, unknown>, secret: string, opts?: { expiresInSec?: number; issuer?: string }): string;
+export function verifyAccessToken(token: string, secret: string, opts?: { issuer?: string }): any;
+export function createRefreshToken(): { token: string; tokenHash: string };
+export function hashToken(token: string): string;
+export function issueRefreshToken(store: any, userId: string, opts?: { ttlDays?: number; familyId?: string }): Promise<{ token: string; familyId: string }>;
+export function rotateRefreshToken(store: any, token: string, opts?: any): Promise<any>;
+export function generateOtp(length?: number): string;
+export function hashOtp(otp: string, secret: string): string;
+export function verifyOtp(otp: string, storedHash: string, secret: string): boolean;
+export function createMagicToken(): { token: string; tokenHash: string };
+export function sessionCookie(name: string, value: string, opts?: { maxAgeSec?: number; secure?: boolean; sameSite?: string; path?: string }): string;
+export function clearCookie(name: string, opts?: { path?: string }): string;
+export function parseCookies(header?: string): Record<string, string>;
+export function hasRole(user: any, ...roles: string[]): boolean;
+export function requireRole(user: any, ...roles: string[]): any;
+export function createRateLimiter(opts?: { limit?: number; windowMs?: number }): { check(key: string): { allowed: boolean; remaining?: number; retryAfterMs?: number }; reset(key: string): void };
+export function createAuthService(opts: { users: any; refreshStore: any; secret: string; issuer?: string; accessTtlSec?: number; refreshTtlDays?: number }): {
+  signup(input: { email: string; password: string; [k: string]: unknown }): Promise<any>;
+  login(input: { email: string; password: string }): Promise<any>;
+  refresh(refreshToken: string): Promise<any>;
+  logout(refreshToken: string): Promise<void>;
+  authenticate(accessToken: string): any;
+  requestOtp(email: string): Promise<{ otp: string; otpHash: string; expiresAt: Date; email: string }>;
+  verifyOtpCode(otp: string, otpHash: string): boolean;
+};
+export function publicUser(user: any): any;
+export function createMemoryStores(): { users: any; refreshStore: any };
