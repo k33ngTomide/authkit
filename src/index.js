@@ -47,6 +47,8 @@ export function verifyAccessToken(token, secret, { issuer } = {}) {
   const parts = String(token || '').split('.');
   if (parts.length !== 3) throw new AuthError('INVALID_TOKEN');
   const [header, body, sig] = parts;
+  let hdr; try { hdr = JSON.parse(fromB64url(header).toString()); } catch { throw new AuthError('INVALID_TOKEN'); }
+  if (hdr.alg !== 'HS256' || hdr.typ !== 'JWT') throw new AuthError('INVALID_TOKEN');
   const expected = createHmac('sha256', secret).update(`${header}.${body}`).digest();
   const actual = fromB64url(sig);
   if (actual.length !== expected.length || !timingSafeEqual(actual, expected)) throw new AuthError('INVALID_TOKEN');
@@ -137,7 +139,9 @@ export function createAuthService({ users, refreshStore, secret, issuer = 'authk
       if (!isValidEmail(email)) throw new AuthError('INVALID_EMAIL');
       const v = validatePassword(password); if (!v.ok) throw new AuthError('WEAK_PASSWORD', `Password needs ${v.errors.join(', ')}`);
       if (await users.findByEmail(email)) throw new AuthError('EMAIL_TAKEN');
-      const user = await users.create({ email, passwordHash: await hashPassword(password), role: 'user', ...profile });
+      // Never let caller-supplied profile fields override security fields (role escalation / hash injection)
+      const { role: _r, passwordHash: _p, id: _id, email: _e, ...safeProfile } = profile;
+      const user = await users.create({ ...safeProfile, email, passwordHash: await hashPassword(password), role: 'user' });
       return { user: publicUser(user), ...(await tokensFor(user)) };
     },
     async login({ email, password }) {
@@ -145,9 +149,10 @@ export function createAuthService({ users, refreshStore, secret, issuer = 'authk
       const gate = limiter.check(`login:${email}`);
       if (!gate.allowed) throw new AuthError('RATE_LIMITED', `Try again in ${Math.ceil(gate.retryAfterMs / 60000)} minutes`);
       const user = await users.findByEmail(email);
-      // verify against dummy hash shape to avoid user-enumeration timing leaks
-      const ok = user ? await verifyPassword(password, user.passwordHash) : false;
-      if (!ok) throw new AuthError('INVALID_CREDENTIALS');
+      // Always run scrypt (dummy hash when user is absent) to avoid user-enumeration timing leaks
+      const DUMMY_HASH = 'scrypt$16384$8$1$86P40rk105c5HK4ssNyqUA$51w3SIEP-oO9hDrkYA_dqwwFoolCTtrzlZx_53Hltw3jif0x7aSQXWLs4cTcRkumk5VLkPVBzWMT5IWgTaG20g';
+      const ok = await verifyPassword(password || '', user?.passwordHash || DUMMY_HASH);
+      if (!user || !ok) throw new AuthError('INVALID_CREDENTIALS');
       limiter.reset(`login:${email}`);
       return { user: publicUser(user), ...(await tokensFor(user)) };
     },
@@ -167,7 +172,7 @@ export function createAuthService({ users, refreshStore, secret, issuer = 'authk
     verifyOtpCode(otp, otpHash) { return verifyOtp(otp, otpHash, secret); },
   };
 }
-export function publicUser(user) { if (!user) return null; const { passwordHash, otpHash, ...rest } = user; return rest; }
+export function publicUser(user) { if (!user) return null; const { passwordHash, otpHash, resetTokenHash, resetTokenExpiresAt, verificationTokenHash, ...rest } = user; return rest; }
 
 // In-memory stores for dev/tests (replace with Prisma/Postgres in production)
 export function createMemoryStores() {

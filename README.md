@@ -62,5 +62,13 @@ Protect routes: read `Authorization: Bearer <accessToken>`, `auth.authenticate(t
 - Add email verification + password reset with `createMagicToken()` / OTP helpers; send via Resend/SendGrid.
 - OAuth (Google) and 2FA/TOTP are v2 — interface stays the same, add providers beside `login()`.
 
+## Structure / install
+```
+authkit/ package.json  README.md  src/index.js  src/index.d.ts  test/auth.test.js
+         examples/prisma-stores.ts  examples/express-auth.ts  examples/nextjs-auth.md
+```
+Local: `npm install ../authkit` · GitHub (after push): `npm install github:k33ngTomide/authkit` · npm (after publish, scope = your npm username): `npm install @tomide/authkit`.
+Copy-paste wiring: `examples/prisma-stores.ts` (stores + schema), `examples/express-auth.ts` (signup/login/refresh/logout + requireAuth), `examples/nextjs-auth.md` (App Router + React Native notes).
+
 ## Test
-`npm test` — 5 tests: hashing, JWT, OTP, cookies/RBAC, full signup→login→refresh→reuse→logout flow.
+`npm test` — 6 tests: hashing, JWT, OTP, cookies/RBAC, full signup→login→refresh→reuse→logout flow, signup role-escalation guard.
