@@ -35,3 +35,13 @@ test('full flow: signup, login, refresh rotation, reuse detection, logout', asyn
   await auth.logout(l2.refreshToken);
   await assert.rejects(() => auth.refresh(l2.refreshToken), e=>e.code==='INVALID_REFRESH_TOKEN');
 });
+test('signup cannot escalate role or inject hash via profile', async () => {
+  const { users, refreshStore } = createMemoryStores();
+  const auth = createAuthService({ users, refreshStore, secret });
+  const s = await auth.signup({ email: 'evil@example.com', password: 'Str0ngPass', role: 'admin', passwordHash: 'x', id: '999' });
+  assert.equal(s.user.role, 'user');
+  assert.notEqual(s.user.id, '999');
+  const l = await auth.login({ email: 'evil@example.com', password: 'Str0ngPass' });
+  assert.equal(auth.authenticate(l.accessToken).role, 'user');
+  await assert.rejects(() => auth.login({ email: 'nobody@example.com', password: 'Str0ngPass' }), e=>e.code==='INVALID_CREDENTIALS');
+});
